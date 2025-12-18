@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web GIS Persebaran SPBU Kota Malang</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0d47a1 0%, #1565c0 100%);
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .group-info {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 25px 30px;
+            margin: 20px auto;
+            max-width: 900px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+        }
+
+        .group-info h2 {
+            color: #0d47a1;
+            margin-bottom: 18px;
+            font-size: 24px;
+            text-align: center;
+            border-bottom: 3px solid #1565c0;
+            padding-bottom: 12px;
+        }
+
+        .group-info h3 {
+            color: #1565c0;
+            margin-top: 15px;
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+
+        .members-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .members-list li {
+            padding: 10px 15px;
+            margin: 8px 0;
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-radius: 8px;
+            border-left: 4px solid #1565c0;
+            font-size: 16px;
+            color: #333;
+            transition: all 0.3s;
+        }
+
+        .members-list li:hover {
+            transform: translateX(5px);
+            box-shadow: 0 3px 10px rgba(21, 101, 192, 0.3);
+        }
+
+        .member-name {
+            font-weight: 600;
+            color: #0d47a1;
+        }
+
+        .member-nim {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .map-container {
+            margin: 15px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            background: white;
+        }
+
+        #map {
+            width: 100%;
+            height: 70vh;
+            min-height: 500px;
+        }
+
+        .legend-control {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            max-width: 250px;
+        }
+
+        .legend-control h4 {
+            color: #0d47a1;
+            margin-bottom: 10px;
+            font-size: 16px;
+            border-bottom: 2px solid #1565c0;
+            padding-bottom: 5px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .legend-icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+            border-radius: 50%;
+            border: 2px solid #333;
+        }
+
+        .legend-icon.pertamina {
+            background-color: #e53935;
+        }
+
+        .legend-icon.shell {
+            background-color: #ffd700;
+        }
+
+        .legend-icon.bp {
+            background-color: #00a651;
+        }
+
+        .legend-icon.pertamini {
+            background-color: #ff6b6b;
+        }
+
+        .legend-icon.pertalite {
+            background-color: #4ecdc4;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .leaflet-popup-content {
+            margin: 15px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .popup-title {
+            color: #0d47a1;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #1565c0;
+        }
+
+        .popup-item {
+            margin: 6px 0;
+            display: flex;
+        }
+
+        .popup-label {
+            font-weight: 600;
+            color: #555;
+            min-width: 100px;
+        }
+
+        .popup-value {
+            color: #333;
+        }
+
+        footer {
+            background: linear-gradient(135deg, #0d47a1 0%, #1565c0 100%);
+            color: white;
+            text-align: center;
+            padding: 15px;
+            margin-top: 20px;
+            box-shadow: 0 -4px 6px rgba(0,0,0,0.1);
+        }
+
+        .info-panel {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            font-size: 14px;
+            max-width: 200px;
+        }
+
+        .info-panel h4 {
+            color: #0d47a1;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .info-panel p {
+            margin: 4px 0;
+            font-size: 13px;
+        }
+
+        /* Dialog Modal Styles */
+        .dialog-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 9998;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .dialog-overlay.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dialog-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
+            width: 90%;
+            max-width: 1200px;
+            height: 85vh;
+            max-height: 800px;
+            display: flex;
+            flex-direction: column;
+            animation: slideUp 0.4s ease;
+            overflow: hidden;
+        }
+
+        .dialog-header {
+            background: linear-gradient(135deg, #0d47a1 0%, #1565c0 100%);
+            color: white;
+            padding: 20px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .dialog-header h2 {
+            margin: 0;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dialog-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .dialog-close:hover {
+            background: white;
+            color: #0d47a1;
+            transform: rotate(90deg);
+        }
+
+        .dialog-body {
+            flex: 1;
+            padding: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #dialogMap {
+            width: 100%;
+            height: 100%;
+        }
+
+        .open-dialog-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, #0d47a1 0%, #1565c0 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(13, 71, 161, 0.4);
+            transition: all 0.3s;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .open-dialog-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(13, 71, 161, 0.6);
+        }
+
+        .open-dialog-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .dialog-legend {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.3);
+            z-index: 1000;
+            max-width: 280px;
+        }
+
+        .dialog-legend h4 {
+            color: #0d47a1;
+            margin: 0 0 12px 0;
+            font-size: 16px;
+            border-bottom: 2px solid #1565c0;
+            padding-bottom: 6px;
+        }
+
+        .dialog-stats {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.3);
+            z-index: 1000;
+            min-width: 220px;
+        }
+
+        .dialog-stats h4 {
+            color: #0d47a1;
+            margin: 0 0 12px 0;
+            font-size: 16px;
+            border-bottom: 2px solid #1565c0;
+            padding-bottom: 6px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        .stat-label {
+            color: #555;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            color: #0d47a1;
+            font-weight: bold;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 22px;
+            }
+            
+            .group-info {
+                margin: 10px;
+                padding: 20px;
+            }
+
+            .members-list li {
+                font-size: 14px;
+            }
+            
+            #map {
+                height: 60vh;
+            }
+
+            .dialog-container {
+                width: 95%;
+                height: 90vh;
+            }
+
+            .open-dialog-btn {
+                bottom: 20px;
+                right: 20px;
+                padding: 12px 20px;
+                font-size: 14px;
+            }
+
+            .dialog-stats, .dialog-legend {
+                max-width: 200px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🗺️ Web GIS Persebaran SPBU</h1>
+        <p>Peta Interaktif Stasiun Pengisian Bahan Bakar Umum di Kota Malang</p>
+    </header>
+
+    <div class="group-info">
+        <h2>👥 Kelompok 2</h2>
+        <h3>Anggota Kelompok:</h3>
+        <ul class="members-list">
+            <li>
+                <span class="member-name">Alexandria Yoma Dede</span> 
+                <span class="member-nim">(2225050)</span>
+            </li>
+            <li>
+                <span class="member-name">Jeremia Ariel Asa</span> 
+                <span class="member-nim">(2225029)</span>
+            </li>
+            <li>
+                <span class="member-name">Dimas Bayu P</span> 
+                <span class="member-nim">(2225032)</span>
+            </li>
+            <li>
+                <span class="member-name">Adam Septiano</span> 
+                <span class="member-nim">(2325019)</span>
+            </li>
+            <li>
+                <span class="member-name">Kurniawan</span> 
+                <span class="member-nim">(2325012)</span>
+            </li>
+        </ul>
+    </div>
+
+    <div class="map-container">
+        <div id="map"></div>
+    </div>
+
+    <!-- Button untuk membuka dialog -->
+    <button class="open-dialog-btn" onclick="openDialog()">
+        🗺️ Buka Peta Detail
+    </button>
+
+    <footer>
+        <p>&copy; 2025 Web GIS SPBU Malang | Kelompok 2</p>
+    </footer>
+
+    <!-- Dialog Modal -->
+    <div class="dialog-overlay" id="dialogOverlay" onclick="closeDialogOnOverlay(event)">
+        <div class="dialog-container" onclick="event.stopPropagation()">
+            <div class="dialog-header">
+                <h2>
+                    <span>📍</span>
+                    Peta Detail Persebaran SPBU Kota Malang
+                </h2>
+                <button class="dialog-close" onclick="closeDialog()" title="Tutup">×</button>
+            </div>
+            <div class="dialog-body">
+                <div id="dialogMap"></div>
+                
+                <!-- Stats Panel di Dialog -->
+                <div class="dialog-stats">
+                    <h4>📊 Statistik SPBU</h4>
+                    <div class="stat-item">
+                        <span class="stat-label">Total SPBU:</span>
+                        <span class="stat-value" id="dialogTotalSPBU">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Kota:</span>
+                        <span class="stat-value" id="dialogKotaSPBU">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Kabupaten:</span>
+                        <span class="stat-value" id="dialogKabSPBU">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Negeri:</span>
+                        <span class="stat-value" id="dialogNegeriSPBU">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Swasta:</span>
+                        <span class="stat-value" id="dialogSwastaSPBU">0</span>
+                    </div>
+                </div>
+
+                <!-- Legend di Dialog -->
+                <div class="dialog-legend">
+                    <h4>🎨 Legenda</h4>
+                    <div class="legend-item">
+                        <div class="legend-icon pertamina"></div>
+                        <span>SPBU Pertamina</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon shell"></div>
+                        <span>SPBU Shell</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon bp"></div>
+                        <span>SPBU BP</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon pertamini"></div>
+                        <span>Pertamini</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon pertalite"></div>
+                        <span>Pertalite</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // Variabel global untuk peta dialog
+        let dialogMap = null;
+        let dialogMapInitialized = false;
+        let geojsonData = null;
+
+        // Fungsi untuk load GeoJSON dari file
+        async function loadGeoJSON() {
+            try {
+                // Menggunakan fetch untuk membaca file GeoJSON lokal
+                const response = await fetch('Titik SPBU Malang.geojson');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                geojsonData = await response.json();
+                console.log('GeoJSON loaded successfully:', geojsonData.features.length, 'features');
+                initializeMainMap();
+            } catch (error) {
+                console.error('Error loading GeoJSON:', error);
+                
+                // Tampilkan pesan error yang lebih jelas
+                const mapContainer = document.getElementById('map');
+                mapContainer.innerHTML = `
+                    <div style="display: flex; justify-content: center; align-items: center; height: 100%; flex-direction: column; padding: 20px; text-align: center;">
+                        <div style="background: #ffebee; padding: 30px; border-radius: 10px; border-left: 5px solid #e53935; max-width: 600px;">
+                            <h3 style="color: #c62828; margin-bottom: 15px;">⚠️ Gagal Memuat File GeoJSON</h3>
+                            <p style="color: #555; margin-bottom: 10px;">
+                                <strong>Pastikan:</strong>
+                            </p>
+                            <ul style="text-align: left; color: #555; line-height: 1.8;">
+                                <li>File <code style="background: #fff; padding: 2px 6px; border-radius: 3px;">Titik SPBU Malang.geojson</code> ada di folder yang sama dengan file HTML</li>
+                                <li>Nama file persis sama (termasuk spasi dan huruf besar/kecil)</li>
+                                <li>Anda membuka file HTML melalui <strong>Live Server</strong> atau web server lokal</li>
+                                <li>Jangan membuka file HTML langsung dengan double-click (gunakan Live Server di VSCode)</li>
+                            </ul>
+                            <p style="color: #666; margin-top: 15px; font-size: 14px;">
+                                💡 <strong>Cara menggunakan Live Server di VSCode:</strong><br>
+                                Klik kanan pada file HTML → pilih "Open with Live Server"
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Fungsi untuk menentukan warna marker berdasarkan nama SPBU
+        function getMarkerColor(name) {
+            if (name.includes('Pertamina')) return '#e53935';
+            if (name.includes('Shell')) return '#ffd700';
+            if (name.includes('BP')) return '#00a651';
+            if (name.includes('Pertamini')) return '#ff6b6b';
+            if (name.includes('Pertalite')) return '#4ecdc4';
+            return '#1565c0';
+        }
+
+        // Fungsi untuk membuat custom icon
+        function createCustomIcon(color) {
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background-color: ${color}; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.4);"></div>`,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12],
+                popupAnchor: [0, -12]
+            });
+        }
+
+        // Fungsi untuk membuat popup content
+        function createPopupContent(properties) {
+            const name = properties.Name || 'Tidak ada nama';
+            const cleanName = name.replace(/\[.*?\]/g, '').trim();
+            
+            return `
+                <div class="popup-title">${cleanName}</div>
+                <div class="popup-item">
+                    <span class="popup-label">📍 Alamat:</span>
+                    <span class="popup-value">${properties.Alamat || '-'}</span>
+                </div>
+                <div class="popup-item">
+                    <span class="popup-label">🏘️ Kelurahan:</span>
+                    <span class="popup-value">${properties.Kelurahan || '-'}</span>
+                </div>
+                <div class="popup-item">
+                    <span class="popup-label">📍 Kecamatan:</span>
+                    <span class="popup-value">${properties.Kecamatan || '-'}</span>
+                </div>
+                <div class="popup-item">
+                    <span class="popup-label">🏙️ Daerah:</span>
+                    <span class="popup-value">${properties.Daerah || '-'}</span>
+                </div>
+                <div class="popup-item">
+                    <span class="popup-label">🏢 Pemilikan:</span>
+                    <span class="popup-value">${properties.Pemilikan || '-'}</span>
+                </div>
+                <div class="popup-item">
+                    <span class="popup-label">🕐 Jam Buka:</span>
+                    <span class="popup-value">${properties['Jam Buka'] || '-'}</span>
+                </div>
+            `;
+        }
+
+        // Inisialisasi peta utama
+        function initializeMainMap() {
+            const map = L.map('map').setView([-7.9666, 112.6326], 12);
+
+            // Basemap OpenStreetMap
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            let totalSPBU = 0;
+
+            // Menambahkan GeoJSON ke peta
+            const spbuLayer = L.geoJSON(geojsonData, {
+                pointToLayer: function(feature, latlng) {
+                    totalSPBU++;
+                    const color = getMarkerColor(feature.properties.Name);
+                    return L.marker(latlng, {
+                        icon: createCustomIcon(color)
+                    });
+                },
+                onEachFeature: function(feature, layer) {
+                    if (feature.properties) {
+                        const popupContent = createPopupContent(feature.properties);
+                        layer.bindPopup(popupContent, {
+                            maxWidth: 300,
+                            className: 'custom-popup'
+                        });
+                        
+                        layer.on('mouseover', function() {
+                            this.openPopup();
+                        });
+                    }
+                }
+            }).addTo(map);
+
+            // Zoom ke extent semua SPBU
+            if (spbuLayer.getBounds().isValid()) {
+                map.fitBounds(spbuLayer.getBounds(), { padding: [50, 50] });
+            }
+
+            // Menambahkan legenda
+            const legend = L.control({ position: 'bottomright' });
+            legend.onAdd = function() {
+                const div = L.DomUtil.create('div', 'legend-control');
+                div.innerHTML = `
+                    <h4>Jenis SPBU</h4>
+                    <div class="legend-item">
+                        <div class="legend-icon pertamina"></div>
+                        <span>SPBU Pertamina</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon shell"></div>
+                        <span>SPBU Shell</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon bp"></div>
+                        <span>SPBU BP</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon pertamini"></div>
+                        <span>Pertamini</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon pertalite"></div>
+                        <span>Pertalite</span>
+                    </div>
+                `;
+                return div;
+            };
+            legend.addTo(map);
+
+            // Menambahkan info panel
+            const info = L.control({ position: 'topleft' });
+            info.onAdd = function() {
+                const div = L.DomUtil.create('div', 'info-panel');
+                div.innerHTML = `
+                    <h4>📊 Informasi</h4>
+                    <p><strong>Total SPBU:</strong> ${totalSPBU}</p>
+                    <p><strong>Wilayah:</strong> Kota Malang</p>
+                    <p style="font-size: 11px; margin-top: 8px; color: #666;">
+                        💡 Klik marker untuk melihat detail
+                    </p>
+                `;
+                return div;
+            };
+            info.addTo(map);
+
+            // Menambahkan scale control
+            L.control.scale({
+                position: 'bottomleft',
+                imperial: false
+            }).addTo(map);
+        }
+
+        // ========== FUNGSI UNTUK DIALOG PETA ==========
+        
+        function openDialog() {
+            const overlay = document.getElementById('dialogOverlay');
+            overlay.classList.add('active');
+            
+            if (!dialogMapInitialized) {
+                setTimeout(() => {
+                    initializeDialogMap();
+                    dialogMapInitialized = true;
+                }, 100);
+            } else {
+                setTimeout(() => {
+                    dialogMap.invalidateSize();
+                    const layers = Object.values(dialogMap._layers);
+                    const geojsonLayer = layers.find(layer => layer instanceof L.GeoJSON);
+                    if (geojsonLayer && geojsonLayer.getBounds().isValid()) {
+                        dialogMap.fitBounds(geojsonLayer.getBounds(), { padding: [50, 50] });
+                    }
+                }, 100);
+            }
+        }
+
+        function closeDialog() {
+            const overlay = document.getElementById('dialogOverlay');
+            overlay.classList.remove('active');
+        }
+
+        function closeDialogOnOverlay(event) {
+            if (event.target.id === 'dialogOverlay') {
+                closeDialog();
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeDialog();
+            }
+        });
+
+        function initializeDialogMap() {
+            dialogMap = L.map('dialogMap', {
+                center: [-7.9666, 112.6326],
+                zoom: 12,
+                zoomControl: true
+            });
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            }).addTo(dialogMap);
+
+            let dialogStats = {
+                total: 0,
+                kota: 0,
+                kabupaten: 0,
+                negeri: 0,
+                swasta: 0
+            };
+
+            const dialogSpbuLayer = L.geoJSON(geojsonData, {
+                pointToLayer: function(feature, latlng) {
+                    dialogStats.total++;
+                    
+                    if (feature.properties.Daerah === 'Kota') dialogStats.kota++;
+                    if (feature.properties.Daerah === 'Kabupaten') dialogStats.kabupaten++;
+                    if (feature.properties.Pemilikan === 'Negeri') dialogStats.negeri++;
+                    if (feature.properties.Pemilikan === 'Swasta') dialogStats.swasta++;
+                    
+                    const color = getMarkerColor(feature.properties.Name);
+                    return L.marker(latlng, {
+                        icon: createCustomIcon(color)
+                    });
+                },
+                onEachFeature: function(feature, layer) {
+                    if (feature.properties) {
+                        const popupContent = createPopupContent(feature.properties);
+                        layer.bindPopup(popupContent, {
+                            maxWidth: 300,
+                            className: 'custom-popup'
+                        });
+                        
+                        layer.on('mouseover', function() {
+                            this.openPopup();
+                        });
+                    }
+                }
+            }).addTo(dialogMap);
+
+            document.getElementById('dialogTotalSPBU').textContent = dialogStats.total;
+            document.getElementById('dialogKotaSPBU').textContent = dialogStats.kota;
+            document.getElementById('dialogKabSPBU').textContent = dialogStats.kabupaten;
+            document.getElementById('dialogNegeriSPBU').textContent = dialogStats.negeri;
+            document.getElementById('dialogSwastaSPBU').textContent = dialogStats.swasta;
+
+            L.control.scale({
+                position: 'bottomleft',
+                imperial: false
+            }).addTo(dialogMap);
+
+            setTimeout(() => {
+                dialogMap.invalidateSize();
+                if (dialogSpbuLayer.getBounds().isValid()) {
+                    dialogMap.fitBounds(dialogSpbuLayer.getBounds(), { padding: [50, 50] });
+                }
+            }, 150);
+        }
+
+        // Load GeoJSON saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', loadGeoJSON);
+
+    </script>
+
+</body>
+</html>
